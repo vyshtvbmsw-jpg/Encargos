@@ -50,6 +50,7 @@ header h1{margin:0;font-size:36px;line-height:1.05;letter-spacing:-.02em}
 .chip{border:1.5px solid var(--line);background:none;border-radius:999px;padding:0 14px;height:40px;font-size:15px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.sug{border-color:var(--ora);color:var(--ora);font-weight:600}
+.chip.sug[aria-pressed=true]{background:var(--ora);border-color:var(--ora);color:var(--bg)}
 input[type=datetime-local]{height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px}
 .acciones{display:flex;gap:10px;margin-top:12px}
 .prim{flex:1;height:50px;border:0;border-radius:14px;background:var(--btn);color:var(--btnink);font-weight:650;font-size:17px}
@@ -181,26 +182,71 @@ function atajos() {
   return l;
 }
 
-/* Detecta "mañana a las 6", "el viernes", "esta tarde", "pasado mañana a las 10 y media"… */
+/* Detecta fechas en lo que escribes o dictas:
+   "mañana", "pasado mañana a las 10 y media", "el viernes a las 6", "esta noche",
+   "antes de final de diciembre", "a fin de mes", "el 15", "el 20 de enero",
+   "la semana que viene", "este finde", "en 3 días", "dentro de dos semanas"… */
 const DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const NUM = {un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20};
+const W = '(\\d{1,2}|' + Object.keys(NUM).join('|') + ')';
+const numero = w => /^\d+$/.test(w) ? +w : NUM[w];
+const finDeMes = (a, m) => new Date(a, m + 1, 0);
+function fechaFutura(a, mes, d) {           // el próximo "d de mes" que aún no haya pasado
+  let f = new Date(a, mes, d);
+  if (conHora(f, 23, 59) < new Date()) f = new Date(a + 1, mes, d);
+  return f;
+}
 function detectar(t) {
-  let s = ' ' + t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
-  const ahora = new Date();
-  const porManana = /por la manana|de la manana/.test(s);
+  let s = ' ' + t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/many?ana/g, 'manana').replace(/[,;!?¿¡"]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const ahora = new Date(), hoyN = ahora.getDay();
+  const porManana = /(por|de) la manana/.test(s);
   s = s.replace(/(por|de) la manana/g, ' ');
-  let dia = null, h = null, m = 0;
-  if (/pasado manana/.test(s)) dia = masDias(ahora, 2);
+  let dia = null, h = null, m = 0, r;
+
+  if ((r = s.match(new RegExp('\\b(?:en|dentro de) ' + W + ' (dias?|semanas?|mes|meses)\\b')))) {
+    const n = numero(r[1]);
+    if (r[2].startsWith('dia')) dia = masDias(ahora, n);
+    else if (r[2].startsWith('semana')) dia = masDias(ahora, 7 * n);
+    else { dia = new Date(ahora); dia.setMonth(dia.getMonth() + n); }
+  } else if ((r = s.match(/\b(?:final|finales|fin) de(?:l)? (mes|ano|semana|[a-z]+)/))) {
+    const k = r[1], mi = MESES.indexOf(k);
+    if (k === 'mes') dia = finDeMes(ahora.getFullYear(), ahora.getMonth());
+    else if (k === 'ano') dia = new Date(ahora.getFullYear(), 11, 31);
+    else if (k === 'semana') dia = masDias(ahora, (7 - hoyN) % 7);
+    else if (mi >= 0) dia = finDeMes(ahora.getFullYear() + (mi < ahora.getMonth() ? 1 : 0), mi);
+  } else if ((r = s.match(new RegExp('\\b' + W + ' de (' + MESES.join('|') + ')\\b')))) {
+    dia = fechaFutura(ahora.getFullYear(), MESES.indexOf(r[2]), numero(r[1]));
+  } else if ((r = s.match(/\bel (?:dia )?(\d{1,2})\b(?![:.]\d)(?! de la)/))) {
+    const d = +r[1];
+    if (d >= 1 && d <= 31) {                    // este mes si no ha pasado; si no, el mes que viene
+      dia = new Date(ahora.getFullYear(), ahora.getMonth(), d);
+      if (conHora(dia, 23, 59) < ahora) dia = new Date(ahora.getFullYear(), ahora.getMonth() + 1, d);
+    }
+  } else if (/semana que viene|proxima semana|siguiente semana/.test(s)) {
+    dia = masDias(ahora, ((8 - hoyN) % 7 || 7) + 4);                  // viernes de la semana que viene
+  } else if (/esta semana/.test(s)) {
+    dia = masDias(ahora, (7 - hoyN) % 7);                              // domingo
+  } else if (/\bfinde\b/.test(s)) {
+    dia = masDias(ahora, (7 - hoyN) % 7);
+  } else if (/pasado manana/.test(s)) dia = masDias(ahora, 2);
   else if (/\bmanana\b/.test(s)) dia = masDias(ahora, 1);
-  else if (/\bhoy\b|esta tarde|esta noche|esta manana/.test(s)) dia = ahora;
-  else DIAS.forEach((n, i) => { if (!dia && new RegExp('\\b' + n + '\\b').test(s)) dia = masDias(ahora, (i - ahora.getDay() + 7) % 7 || 7); });
-  const r = s.match(/\ba la(?:s)? (\d{1,2})(?:[:.](\d{2})| y (media|cuarto))?/);
-  if (r) {
-    h = +r[1]; m = r[2] ? +r[2] : r[3] === 'media' ? 30 : r[3] === 'cuarto' ? 15 : 0;
+  else if (/\bhoy\b|esta tarde|esta noche|esta manana|\besta mediodia/.test(s)) dia = ahora;
+  else DIAS.forEach((n, i) => { if (!dia && new RegExp('\\b' + n + '\\b').test(s)) dia = masDias(ahora, (i - hoyN + 7) % 7 || 7); });
+
+  if ((r = s.match(new RegExp('\\ba las? ' + W + '(?:[:.](\\d{2})| y (media|cuarto))?\\b')))
+      || (r = s.match(/\b(\d{1,2})[:.](\d{2})\b/))
+      || (r = s.match(new RegExp('\\b' + W + '(?: y (media|cuarto))? de la (tarde|noche)\\b')))) {
+    h = numero(r[1]);
+    m = /^\d{2}$/.test(r[2] || '') ? +r[2] : (r[2] === 'media' || r[3] === 'media') ? 30 : (r[2] === 'cuarto' || r[3] === 'cuarto') ? 15 : 0;
     if (h < 12 && (/tarde|noche/.test(s) || (!porManana && h <= 7))) h += 12;
+    if (h > 23 || m > 59) { h = null; m = 0; }
   } else if (/mediodia/.test(s)) h = 14;
   else if (porManana) h = 10;
   else if (/tarde/.test(s)) h = 18;
   else if (/noche/.test(s)) h = 21;
+
   if (!dia && h === null) return null;
   if (!dia) dia = ahora;
   let f = conHora(dia, h ?? 20, m);
@@ -210,13 +256,13 @@ function detectar(t) {
 
 /* ---------- Componer ---------- */
 const texto = $('#texto'), anadir = $('#anadir'), chipsEl = $('#chips'), ayuda = $('#ayuda');
-let fechaSel = null, sugerida = null;
+let fechaSel = null, sugerida = null, fechaManual = false;
 
 function pintarChips(el, sel, sug, alElegir) {
   const ops = atajos();
-  const enAtajos = ops.some(o => o[1] === sel);
+  const enAtajos = ops.some(o => o[1] === sel) || (sug && sug === sel);
   el.innerHTML =
-    (sug && sug !== sel ? `<button type="button" class="chip sug" data-v="${sug}">✨ ${esc(etiqueta(sug))}</button>` : '') +
+    (sug ? `<button type="button" class="chip sug" data-v="${sug}" aria-pressed="${sug === sel}">✨ ${esc(etiqueta(sug))}</button>` : '') +
     `<button type="button" class="chip" data-v="" aria-pressed="${sel === null}">Sin fecha</button>` +
     ops.map(([n, v]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${v === sel}">${n}</button>`).join('') +
     `<input type="datetime-local" aria-label="Otra fecha" value="${sel && !enAtajos ? aLocal(sel) : ''}">`;
@@ -224,14 +270,17 @@ function pintarChips(el, sel, sug, alElegir) {
   el.querySelector('input').onchange = e => alElegir(deLocal(e.target.value));
 }
 function refrescarComponer() {
-  pintarChips(chipsEl, fechaSel, sugerida, v => { fechaSel = v; if (v === sugerida) sugerida = null; refrescarComponer(); });
+  pintarChips(chipsEl, fechaSel, sugerida, v => { fechaSel = v; fechaManual = true; refrescarComponer(); });
   anadir.disabled = !texto.value.trim();
+  if (!rec && texto.value.trim()) ayuda.textContent = fechaSel
+    ? `Fecha límite: ${etiqueta(fechaSel)}${!fechaManual ? ' (detectada)' : ''}`
+    : 'Sin fecha límite.';
 }
 function autoAlto(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
 texto.addEventListener('input', () => {
   autoAlto(texto);
-  const d = detectar(texto.value);
-  if (d !== sugerida) { sugerida = d; }
+  sugerida = detectar(texto.value);
+  if (!fechaManual) fechaSel = sugerida;
   refrescarComponer();
 });
 texto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (texto.value.trim()) apuntar(); } });
@@ -241,7 +290,7 @@ function apuntar() {
   const t = texto.value.trim(); if (!t) return;
   datos.push({ id: nuevoId(), titulo: t, notas: '', fecha: fechaSel, hecho: false, creado: Date.now(), hechoEn: null });
   guardar();
-  texto.value = ''; autoAlto(texto); fechaSel = null; sugerida = null;
+  texto.value = ''; autoAlto(texto); fechaSel = null; sugerida = null; fechaManual = false;
   ayuda.textContent = 'Apuntado ✓';
   setTimeout(() => { if (ayuda.textContent === 'Apuntado ✓') ayuda.textContent = 'Escribe o pulsa el micro para dictar.'; }, 2000);
   refrescarComponer(); pintar();
