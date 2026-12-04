@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Encargos</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Encargos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffd23f">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+/* VOICE: doméstico, directo, sin ruido — una nota en la nevera
+   IDEA: el bloc amarillo pegado en la nevera con la lista de recados
+   PICTURE: la propia lista, grande, con sus círculos para tachar
+   COLOUR and TYPE: amarillo pósit de banda, tinta casi negra, rojo solo para lo vencido; letra del sistema
+   LAYOUT: una columna de móvil: banda, apuntar, lista, hechos */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#17140f,#f2efe8);--mute:light-dark(#6d675c,#a49d90);--line:light-dark(#ebe6da,#2a2824);--card:light-dark(#f7f5ef,#1c1b19);--yel:#ffd23f;--yink:#17140f;--red:light-dark(#d02b25,#ff6b5e);--ora:light-dark(#b25e00,#f2a33a);--btn:light-dark(#17140f,#f2efe8);--btnink:light-dark(#ffffff,#17140f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ora);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--yel);color:var(--yink);padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:18px}
+header h1{margin:0;font-size:36px;line-height:1.05;letter-spacing:-.02em}
+#resumen{margin:4px 0 0;font-size:16px;font-weight:500}
+</style>
+<header><div class="wrap"><h1>Encargos</h1><p id="resumen">Cargando…</p></div></header>
+
+<style>
+.apuntar{padding-block:16px;border-bottom:1px solid var(--line)}
+.fila-txt{display:flex;gap:10px;align-items:flex-start}
+#texto{flex:1;resize:none;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-size:17px;min-height:52px;line-height:1.35}
+#texto:focus{border-color:var(--ink);outline:none}
+.mic{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--yel);color:var(--yink);display:grid;place-items:center}
+.mic.on{background:var(--red);color:#fff;animation:lat 1.2s infinite}
+@keyframes lat{50%{transform:scale(1.08)}}
+.ayuda{margin:6px 2px 0;font-size:14px;color:var(--mute);min-height:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.chip{border:1.5px solid var(--line);background:none;border-radius:999px;padding:0 14px;height:40px;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.sug{border-color:var(--ora);color:var(--ora);font-weight:600}
+input[type=datetime-local]{height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px}
+.acciones{display:flex;gap:10px;margin-top:12px}
+.prim{flex:1;height:50px;border:0;border-radius:14px;background:var(--btn);color:var(--btnink);font-weight:650;font-size:17px}
+.prim:disabled{opacity:.35}
+</style>
+<section class="apuntar wrap" aria-label="Apuntar encargo">
+  <form id="form" autocomplete="off">
+    <div class="fila-txt">
+      <textarea id="texto" rows="1" placeholder="¿Qué te ha pedido?" enterkeyhint="done"></textarea>
+      <button type="button" class="mic" id="mic" aria-label="Dictar">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+      </button>
+    </div>
+    <p class="ayuda" id="ayuda">Escribe o pulsa el micro para dictar.</p>
+    <div class="chips" id="chips"></div>
+    <div class="acciones"><button class="prim" id="anadir" disabled>Apuntar</button></div>
+  </form>
+</section>
+
+<style>
+.lista{padding-block:8px 24px}
+.grupo h2{font-size:14px;font-weight:650;color:var(--mute);margin:20px 0 4px}
+.grupo h2.rojo{color:var(--red)}
+ul{list-style:none;margin:0;padding:0}
+.it{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk{flex:none;width:44px;height:44px;margin:-8px 0 -8px -8px;border:0;background:none;display:grid;place-items:center;color:var(--ink)}
+.chk span{width:26px;height:26px;border:2.2px solid currentColor;border-radius:50%;display:grid;place-items:center;transition:background .15s}
+.it.venc .chk{color:var(--red)}
+.it.hecho .chk span{background:var(--ink);border-color:var(--ink)}
+.it.hecho .chk span::after{content:"";width:9px;height:5px;border:2.5px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.cuerpo{flex:1;background:none;border:0;padding:0;text-align:left}
+.tit{display:block;font-size:17px;overflow-wrap:anywhere}
+.it.hecho .tit{text-decoration:line-through;color:var(--mute)}
+.nota{display:block;font-size:14px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.fecha{display:inline-block;font-size:14px;font-weight:600;color:var(--ora);margin-top:3px;white-space:nowrap}
+.it.venc .fecha{color:var(--red)}
+.vacio{text-align:center;color:var(--mute);padding:48px 16px 24px}
+.vacio svg{display:block;margin:0 auto 12px}
+details.hechos{margin-top:24px}
+details.hechos summary{font-size:15px;font-weight:600;color:var(--mute);padding:10px 0;cursor:pointer}
+.sec{height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:none;font-size:15px}
+</style>
+<main class="lista wrap" id="lista" aria-live="polite"></main>
+
+<style>
+footer{padding:8px 0 calc(env(safe-area-inset-bottom) + 32px);color:var(--mute);font-size:14px}
+footer details{border-top:1px solid var(--line);padding-top:12px}
+footer summary{cursor:pointer;padding:6px 0}
+footer textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:10px;font:13px/1.4 ui-monospace,monospace}
+footer .chips{margin-bottom:8px}
+</style>
+<footer class="wrap">
+  <details>
+    <summary>Copia de seguridad</summary>
+    <p>Los encargos se guardan solo en este iPhone. Copia este texto a una nota de vez en cuando; para restaurar, pégalo y pulsa «Restaurar».</p>
+    <textarea id="backup" spellcheck="false" aria-label="Copia de seguridad"></textarea>
+    <div class="chips"><button type="button" class="sec" id="copiar">Copiar</button><button type="button" class="sec" id="restaurar">Restaurar</button><span id="bmsg"></span></div>
+  </details>
+</footer>
+
+<style>
+dialog{border:0;border-radius:20px;padding:20px;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 12px;font-size:20px}
+dialog label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+dialog textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;resize:vertical}
+.pie{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.pie .prim{flex:1 1 140px}
+.peligro{color:var(--red)}
+a.sec{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%) translateY(140%);background:var(--btn);color:var(--btnink);border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15px;transition:transform .25s;width:min(440px,calc(100vw - 24px))}
+.toast.vis{transform:translateX(-50%)}
+.toast span{flex:1}
+.toast button{flex:none;white-space:nowrap;border:0;background:var(--yel);color:var(--yink);border-radius:10px;height:36px;padding:0 12px;font-weight:650}
+</style>
+<dialog id="dlg">
+  <form method="dialog" id="fedit">
+    <h3>Editar encargo</h3>
+    <label for="etit">Encargo</label>
+    <textarea id="etit" rows="2"></textarea>
+    <label>Fecha límite</label>
+    <div class="chips" id="echips"></div>
+    <label for="enota">Notas</label>
+    <textarea id="enota" rows="2" placeholder="Detalles (opcional)"></textarea>
+    <div class="chips" style="margin-top:14px"><a class="sec" id="ics" download="encargo.ics" hidden>📅 Aviso en Calendario</a></div>
+    <div class="pie">
+      <button type="button" class="sec peligro" id="eborrar">Borrar</button>
+      <button type="button" class="sec" id="ecancel">Cancelar</button>
+      <button type="button" class="prim" id="eguardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button type="button" id="tdeshacer">Deshacer</button></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const CLAVE = 'encargos.v1';
+let datos = [];
+try { datos = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) { datos = []; }
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- Fechas ---------- */
+const p2 = n => String(n).padStart(2, '0');
+const conHora = (d, h, m = 0) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x; };
+const masDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const mismoDia = (a, b) => a.toDateString() === b.toDateString();
+const hora = d => d.getHours() + ':' + p2(d.getMinutes());
+const DS = ['dom','lun','mar','mié','jue','vie','sáb'], MS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function etiqueta(ms) {
+  const d = new Date(ms), hoy = new Date();
+  if (mismoDia(d, hoy)) return 'Hoy ' + hora(d);
+  if (mismoDia(d, masDias(hoy, 1))) return 'Mañana ' + hora(d);
+  if (mismoDia(d, masDias(hoy, -1))) return 'Ayer ' + hora(d);
+  return DS[d.getDay()] + ' ' + d.getDate() + ' ' + MS[d.getMonth()] + ', ' + hora(d);
+}
+const aLocal = ms => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+const deLocal = v => { if (!v) return null; const [f, h] = v.split('T'); const [a, m, d] = f.split('-').map(Number); const [hh, mm] = h.split(':').map(Number); return new Date(a, m - 1, d, hh, mm).getTime(); };
+
+function atajos() {
+  const ahora = new Date(), l = [];
+  const tarde = conHora(ahora, 20);
+  if (tarde - ahora > 30 * 60000) l.push(['Esta tarde', tarde.getTime()]);
+  l.push(['Mañana', conHora(masDias(ahora, 1), 10).getTime()]);
+  const aSab = (6 - ahora.getDay() + 7) % 7 || 7;
+  l.push(['Sábado', conHora(masDias(ahora, aSab), 11).getTime()]);
+  return l;
+}
+
+/* Detecta "mañana a las 6", "el viernes", "esta tarde", "pasado mañana a las 10 y media"… */
+const DIAS = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+function detectar(t) {
+  let s = ' ' + t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
+  const ahora = new Date();
+  const porManana = /por la manana|de la manana/.test(s);
+  s = s.replace(/(por|de) la manana/g, ' ');
+  let dia = null, h = null, m = 0;
+  if (/pasado manana/.test(s)) dia = masDias(ahora, 2);
+  else if (/\bmanana\b/.test(s)) dia = masDias(ahora, 1);
+  else if (/\bhoy\b|esta tarde|esta noche|esta manana/.test(s)) dia = ahora;
+  else DIAS.forEach((n, i) => { if (!dia && new RegExp('\\b' + n + '\\b').test(s)) dia = masDias(ahora, (i - ahora.getDay() + 7) % 7 || 7); });
+  const r = s.match(/\ba la(?:s)? (\d{1,2})(?:[:.](\d{2})| y (media|cuarto))?/);
+  if (r) {
+    h = +r[1]; m = r[2] ? +r[2] : r[3] === 'media' ? 30 : r[3] === 'cuarto' ? 15 : 0;
+    if (h < 12 && (/tarde|noche/.test(s) || (!porManana && h <= 7))) h += 12;
+  } else if (/mediodia/.test(s)) h = 14;
+  else if (porManana) h = 10;
+  else if (/tarde/.test(s)) h = 18;
+  else if (/noche/.test(s)) h = 21;
+  if (!dia && h === null) return null;
+  if (!dia) dia = ahora;
+  let f = conHora(dia, h ?? 20, m);
+  if (f <= ahora && mismoDia(f, ahora) && !/\bhoy\b/.test(s)) f = masDias(f, 1);
+  return f > ahora ? f.getTime() : null;
+}
+
+/* ---------- Componer ---------- */
+const texto = $('#texto'), anadir = $('#anadir'), chipsEl = $('#chips'), ayuda = $('#ayuda');
+let fechaSel = null, sugerida = null;
+
+function pintarChips(el, sel, sug, alElegir) {
+  const ops = atajos();
+  const enAtajos = ops.some(o => o[1] === sel);
+  el.innerHTML =
+    (sug && sug !== sel ? `<button type="button" class="chip sug" data-v="${sug}">✨ ${esc(etiqueta(sug))}</button>` : '') +
+    `<button type="button" class="chip" data-v="" aria-pressed="${sel === null}">Sin fecha</button>` +
+    ops.map(([n, v]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${v === sel}">${n}</button>`).join('') +
+    `<input type="datetime-local" aria-label="Otra fecha" value="${sel && !enAtajos ? aLocal(sel) : ''}">`;
+  el.querySelectorAll('.chip').forEach(b => b.onclick = () => alElegir(b.dataset.v ? +b.dataset.v : null));
+  el.querySelector('input').onchange = e => alElegir(deLocal(e.target.value));
+}
+function refrescarComponer() {
+  pintarChips(chipsEl, fechaSel, sugerida, v => { fechaSel = v; if (v === sugerida) sugerida = null; refrescarComponer(); });
+  anadir.disabled = !texto.value.trim();
+}
+function autoAlto(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+texto.addEventListener('input', () => {
+  autoAlto(texto);
+  const d = detectar(texto.value);
+  if (d !== sugerida) { sugerida = d; }
+  refrescarComponer();
+});
+texto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (texto.value.trim()) apuntar(); } });
+$('#form').addEventListener('submit', e => { e.preventDefault(); apuntar(); });
+
+function apuntar() {
+  const t = texto.value.trim(); if (!t) return;
+  datos.push({ id: nuevoId(), titulo: t, notas: '', fecha: fechaSel, hecho: false, creado: Date.now(), hechoEn: null });
+  guardar();
+  texto.value = ''; autoAlto(texto); fechaSel = null; sugerida = null;
+  ayuda.textContent = 'Apuntado ✓';
+  setTimeout(() => { if (ayuda.textContent === 'Apuntado ✓') ayuda.textContent = 'Escribe o pulsa el micro para dictar.'; }, 2000);
+  refrescarComponer(); pintar();
+}
+
+/* ---------- Dictado ---------- */
+const mic = $('#mic');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, base = '';
+function dictadoTeclado() {
+  texto.focus();
+  ayuda.textContent = 'Pulsa el 🎤 del teclado y habla.';
+}
+mic.onclick = () => {
+  if (rec) { rec.stop(); return; }
+  if (!SR) { dictadoTeclado(); return; }
+  try {
+    rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = true; rec.continuous = false;
+    base = texto.value.trim() ? texto.value.trim() + ' ' : '';
+    rec.onresult = e => {
+      let s = ''; for (const r of e.results) s += r[0].transcript;
+      texto.value = base + s; autoAlto(texto);
+      texto.dispatchEvent(new Event('input'));
+    };
+    rec.onerror = () => { rec = null; mic.classList.remove('on'); dictadoTeclado(); };
+    rec.onend = () => { rec = null; mic.classList.remove('on'); if (ayuda.textContent.startsWith('Escuchando')) ayuda.textContent = 'Revisa el texto y pulsa «Apuntar».'; };
+    rec.start(); mic.classList.add('on'); ayuda.textContent = 'Escuchando… toca el micro para parar.';
+  } catch (e) { rec = null; dictadoTeclado(); }
+};
+
+/* ---------- Lista ---------- */
+const lista = $('#lista');
+function orden(a, b) {
+  if (a.fecha && b.fecha) return a.fecha - b.fecha;
+  if (a.fecha) return -1; if (b.fecha) return 1;
+  return a.creado - b.creado;
+}
+function itemHTML(e) {
+  const venc = !e.hecho && e.fecha && e.fecha < Date.now();
+  return `<li class="it${e.hecho ? ' hecho' : ''}${venc ? ' venc' : ''}">
+    <button class="chk" data-t="${e.id}" aria-label="${e.hecho ? 'Marcar pendiente' : 'Marcar hecho'}"><span></span></button>
+    <button class="cuerpo" data-e="${e.id}"><span class="tit">${esc(e.titulo)}</span>${e.notas ? `<span class="nota">${esc(e.notas)}</span>` : ''}${e.fecha && !e.hecho ? `<span class="fecha">${venc ? 'Venció · ' : ''}${esc(etiqueta(e.fecha))}</span>` : ''}</button>
+  </li>`;
+}
+function pintar() {
+  const ahora = Date.now(), finHoy = conHora(new Date(), 23, 59).getTime();
+  const pend = datos.filter(e => !e.hecho).sort(orden);
+  const hechos = datos.filter(e => e.hecho).sort((a, b) => b.hechoEn - a.hechoEn);
+  const grupos = [
+    ['Vencidos', pend.filter(e => e.fecha && e.fecha < ahora), 'rojo'],
+    ['Hoy', pend.filter(e => e.fecha && e.fecha >= ahora && e.fecha <= finHoy), ''],
+    ['Próximos', pend.filter(e => e.fecha && e.fecha > finHoy), ''],
+    ['Sin fecha', pend.filter(e => !e.fecha), '']
+  ].filter(g => g[1].length);
+  const nV = grupos.find(g => g[0] === 'Vencidos')?.[1].length || 0;
+  $('#resumen').textContent = pend.length
+    ? `${pend.length} pendiente${pend.length > 1 ? 's' : ''}${nV ? ` · ${nV} vencido${nV > 1 ? 's' : ''}` : ''}`
+    : 'Todo hecho';
+  lista.innerHTML = (pend.length ? grupos.map(([n, l, c]) =>
+      `<section class="grupo"><h2 class="${c}">${n}</h2><ul>${l.map(itemHTML).join('')}</ul></section>`).join('')
+    : `<div class="vacio"><svg width="72" height="72" viewBox="0 0 72 72" fill="none"><circle cx="36" cy="36" r="33" fill="var(--yel)"/><path d="M22 37l9 9 19-20" stroke="var(--yink)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>Nada pendiente. Apunta el próximo encargo arriba.</div>`)
+    + (hechos.length ? `<details class="hechos"><summary>Hechos (${hechos.length})</summary><ul>${hechos.map(itemHTML).join('')}</ul><p><button class="sec" id="limpiar">Borrar los hechos</button></p></details>` : '');
+  const bk = $('#backup'); if (document.activeElement !== bk) bk.value = JSON.stringify(datos);
+}
+lista.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-t]'), ed = ev.target.closest('[data-e]');
+  if (t) {
+    const e = datos.find(x => x.id === t.dataset.t); if (!e) return;
+    const antes = { ...e };
+    e.hecho = !e.hecho; e.hechoEn = e.hecho ? Date.now() : null;
+    guardar(); pintar();
+    if (e.hecho) aviso('Hecho: ' + e.titulo, () => { Object.assign(e, antes); guardar(); pintar(); });
+  } else if (ed) abrir(ed.dataset.e);
+  else if (ev.target.id === 'limpiar') {
+    const copia = datos.slice();
+    datos = datos.filter(e => !e.hecho); guardar(); pintar();
+    aviso('Hechos borrados', () => { datos = copia; guardar(); pintar(); });
+  }
+});
+
+/* ---------- Aviso con deshacer ---------- */
+let tTimer, tUndo;
+function aviso(msg, undo) {
+  $('#tmsg').textContent = msg; tUndo = undo;
+  $('#toast').classList.add('vis');
+  clearTimeout(tTimer); tTimer = setTimeout(() => $('#toast').classList.remove('vis'), 4500);
+}
+$('#tdeshacer').onclick = () => { if (tUndo) tUndo(); tUndo = null; $('#toast').classList.remove('vis'); };
+
+/* ---------- Editar ---------- */
+const dlg = $('#dlg'); let editId = null, eFecha = null;
+function pintarEChips() {
+  pintarChips($('#echips'), eFecha, null, v => { eFecha = v; pintarEChips(); });
+  const a = $('#ics');
+  if (eFecha && eFecha > Date.now()) { a.hidden = false; a.href = urlIcs($('#etit').value.trim() || 'Encargo', eFecha); }
+  else a.hidden = true;
+}
+function abrir(id) {
+  const e = datos.find(x => x.id === id); if (!e) return;
+  editId = id; eFecha = e.fecha;
+  $('#etit').value = e.titulo; $('#enota').value = e.notas || '';
+  pintarEChips(); dlg.showModal();
+}
+$('#etit').addEventListener('input', pintarEChips);
+$('#ecancel').onclick = () => dlg.close();
+$('#eguardar').onclick = () => {
+  const e = datos.find(x => x.id === editId), t = $('#etit').value.trim();
+  if (e && t) { e.titulo = t; e.notas = $('#enota').value.trim(); e.fecha = eFecha; guardar(); pintar(); }
+  dlg.close();
+};
+$('#eborrar').onclick = () => {
+  const i = datos.findIndex(x => x.id === editId); if (i < 0) return;
+  const [quitado] = datos.splice(i, 1); guardar(); pintar(); dlg.close();
+  aviso('Borrado: ' + quitado.titulo, () => { datos.splice(i, 0, quitado); guardar(); pintar(); });
+};
+let icsUrl = null;
+function urlIcs(titulo, ms) {
+  const u = d => d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00Z';
+  const limpio = s => s.replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, ' ');
+  const ini = new Date(ms), fin = new Date(ms + 15 * 60000);
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Encargos//ES','BEGIN:VEVENT',
+    'UID:' + editId + '@encargos','DTSTAMP:' + u(new Date()),'DTSTART:' + u(ini),'DTEND:' + u(fin),
+    'SUMMARY:' + limpio(titulo),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + limpio(titulo),'TRIGGER:-PT60M','END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + limpio(titulo),'TRIGGER:PT0M','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  if (icsUrl) URL.revokeObjectURL(icsUrl);
+  icsUrl = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  return icsUrl;
+}
+
+/* ---------- Copia de seguridad ---------- */
+$('#copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#backup').value); $('#bmsg').textContent = 'Copiado'; }
+  catch (e) { $('#backup').select(); $('#bmsg').textContent = 'Selecciónalo y cópialo'; }
+};
+$('#restaurar').onclick = () => {
+  try {
+    const d = JSON.parse($('#backup').value);
+    if (!Array.isArray(d)) throw 0;
+    datos = d.filter(e => e && typeof e.titulo === 'string').map(e => ({ id: String(e.id || nuevoId()), titulo: e.titulo, notas: String(e.notas || ''), fecha: typeof e.fecha === 'number' ? e.fecha : null, hecho: !!e.hecho, creado: +e.creado || Date.now(), hechoEn: e.hechoEn ? +e.hechoEn : null }));
+    guardar(); pintar(); $('#bmsg').textContent = `Restaurados ${datos.length}`;
+  } catch (e) { $('#bmsg').textContent = 'Ese texto no es una copia válida'; }
+};
+
+/* Se repinta cada minuto (para que lo vencido pase a rojo) y al volver a la app */
+setInterval(pintar, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refrescarComponer(); pintar(); } });
+refrescarComponer(); pintar();
+}
+</script>
+</body>
+</html>
