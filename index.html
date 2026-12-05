@@ -34,8 +34,12 @@ button{cursor:pointer}
 header{background:var(--yel);color:var(--yink);padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:18px}
 header h1{margin:0;font-size:36px;line-height:1.05;letter-spacing:-.02em}
 #resumen{margin:4px 0 0;font-size:16px;font-weight:500}
+.cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.engr{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(23,20,15,.1);color:var(--yink);display:grid;place-items:center;margin-top:-2px}
 </style>
-<header><div class="wrap"><h1>Encargos</h1><p id="resumen">Cargando…</p></div></header>
+<header><div class="wrap cab"><div><h1>Encargos</h1><p id="resumen">Cargando…</p></div>
+<button type="button" class="engr" id="abrirAj" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
 
 <style>
 .apuntar{padding-block:16px;border-bottom:1px solid var(--line)}
@@ -87,6 +91,10 @@ ul{list-style:none;margin:0;padding:0}
 .nota{display:block;font-size:14px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
 .fecha{display:inline-block;font-size:14px;font-weight:600;color:var(--ora);margin-top:3px;white-space:nowrap}
 .it.venc .fecha{color:var(--red)}
+.cal{flex:none;position:relative;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;background:none;display:grid;place-items:center;color:var(--mute)}
+.cal.ok{color:var(--ink)}
+.cal i{position:absolute;right:3px;top:4px;width:18px;height:18px;border-radius:50%;background:#2f9e44;display:grid;place-items:center;border:2px solid var(--bg)}
+.cal i::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 .vacio{text-align:center;color:var(--mute);padding:48px 16px 24px}
 .vacio svg{display:block;margin:0 auto 12px}
 details.hechos{margin-top:24px}
@@ -112,7 +120,7 @@ footer .chips{margin-bottom:8px}
 </footer>
 
 <style>
-dialog{border:0;border-radius:20px;padding:20px;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog{border:0;border-radius:20px;padding:20px;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h3{margin:0 0 12px;font-size:20px}
 dialog label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 6px}
@@ -120,8 +128,19 @@ dialog textarea{width:100%;border:1.5px solid var(--line);background:var(--card)
 .pie{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .pie .prim{flex:1 1 140px}
 .peligro{color:var(--red)}
+dialog input[type=text]{width:100%;height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;font-size:16px}
+dialog label.radio{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:15px;color:var(--ink);margin:8px 0;padding:12px;border:1.5px solid var(--line);border-radius:14px}
+dialog label.radio:has(input:checked){border-color:var(--ink)}
+dialog label.radio input{margin-top:3px;width:20px;height:20px;accent-color:var(--ink);flex:none}
+.guia{margin-top:14px;font-size:15px}
+.guia summary{font-weight:650;cursor:pointer;padding:8px 0}
+.guia ol{padding-left:22px;margin:6px 0}
+.guia li{margin:8px 0}
+.guia code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:14px}
+.nota-aj{font-size:14px;color:var(--mute);margin:6px 0 0}
 a.sec{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%) translateY(140%);background:var(--btn);color:var(--btnink);border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15px;transition:transform .25s;width:min(440px,calc(100vw - 24px))}
+.toast:not(.vis){transform:translate(-50%,calc(100% + 60px + env(safe-area-inset-bottom)));visibility:hidden;transition:transform .25s,visibility 0s .25s}
 .toast.vis{transform:translateX(-50%)}
 .toast span{flex:1}
 .toast button{flex:none;white-space:nowrap;border:0;background:var(--yel);color:var(--yink);border-radius:10px;height:36px;padding:0 12px;font-weight:650}
@@ -135,12 +154,38 @@ a.sec{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
     <div class="chips" id="echips"></div>
     <label for="enota">Notas</label>
     <textarea id="enota" rows="2" placeholder="Detalles (opcional)"></textarea>
-    <div class="chips" style="margin-top:14px"><a class="sec" id="ics" download="encargo.ics" hidden>📅 Aviso en Calendario</a></div>
     <div class="pie">
       <button type="button" class="sec peligro" id="eborrar">Borrar</button>
       <button type="button" class="sec" id="ecancel">Cancelar</button>
       <button type="button" class="prim" id="eguardar">Guardar</button>
     </div>
+  </form>
+</dialog>
+<dialog id="dlgAj">
+  <form method="dialog">
+    <h3>Ajustes</h3>
+    <label>Botón de calendario</label>
+    <label class="radio"><input type="radio" name="modo" value="atajo"><span><b>Automático con un atajo de iOS.</b> Toca y se añade al calendario que elijas, con aviso 1 hora antes. Hay que crear el atajo una vez (pasos abajo).</span></label>
+    <label class="radio"><input type="radio" name="modo" value="ics"><span><b>Sin configurar nada.</b> iOS abre el evento y tú confirmas «Añadir» cada vez; va al calendario por defecto.</span></label>
+    <label for="ajNombre">Nombre del atajo</label>
+    <input type="text" id="ajNombre" autocomplete="off" autocapitalize="sentences">
+    <p class="nota-aj">Tiene que ser exactamente el mismo nombre que le pongas en la app Atajos.</p>
+    <details class="guia">
+      <summary>Cómo crear el atajo (solo una vez, 3 minutos)</summary>
+      <ol>
+        <li>Abre la app <b>Atajos</b> y toca <b>+</b>. Arriba, ponle de nombre <b id="guiaNombre">Encargo al calendario</b>.</li>
+        <li>Toca <b>Buscar acciones</b>, escribe «diccionario» y añade <b>Obtener diccionario de la entrada</b>. Si te pregunta de dónde, elige <b>Entrada del atajo</b>.</li>
+        <li>Busca «evento» y añade <b>Añadir evento nuevo</b>. Rellénalo así:
+          <br>· <b>Calendario</b>: el tuyo. <b>Aquí es donde eliges el calendario.</b>
+          <br>· <b>Título</b>: toca el campo, elige la variable <b>Diccionario</b>, tócala otra vez y en <b>Clave</b> escribe <code>titulo</code>.
+          <br>· <b>Inicio</b>: igual, con la clave <code>inicio</code>. <b>Fin</b>: con la clave <code>fin</code>.
+          <br>· Toca <b>Mostrar más</b>: en <b>Alerta</b> elige «1 hora antes» y en <b>Notas</b> la clave <code>notas</code>.</li>
+        <li>Toca <b>OK</b>. La primera vez que lo uses, iOS te pedirá permiso para el Calendario: pulsa <b>Permitir</b>.</li>
+      </ol>
+      <p class="nota-aj">Si al tocar la variable no ves «Clave», añade antes una acción <b>Obtener valor del diccionario</b> por cada clave y usa esos valores. Si la hora sale mal, toca la variable de Inicio o Fin y en <b>Tipo</b> elige <b>Fecha</b>.</p>
+      <p class="nota-aj">Al terminar, iOS se queda en la app Atajos: vuelve a Encargos deslizando o desde el icono.</p>
+    </details>
+    <div class="pie"><button type="button" class="sec" id="ajCancel">Cancelar</button><button type="button" class="prim" id="ajGuardar">Guardar</button></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button type="button" id="tdeshacer">Deshacer</button></div>
@@ -254,6 +299,41 @@ function detectar(t) {
   return f > ahora ? f.getTime() : null;
 }
 
+/* Quita del encargo la parte que dice la fecha y la hora:
+   "Imprimir documento Henry el lunes por la mañana" → "Imprimir documento Henry" */
+const MES_RE = MESES.join('|'), DIA_RE = DIAS.join('|');
+const PATRONES = [
+  'a\\s+las?\\s+' + W + '(?:[:.]\\d{2}|\\s+y\\s+(?:media|cuarto))?(?:\\s*h)?(?:\\s+(?:de|por)\\s+la\\s+(?:manana|tarde|noche))?(?:\\s+en\\s+punto)?',
+  '\\d{1,2}[:.]\\d{2}(?:\\s*h)?',
+  W + '(?:\\s+y\\s+(?:media|cuarto))?\\s+de\\s+la\\s+(?:manana|tarde|noche)',
+  '(?:por|de)\\s+la\\s+(?:manana|tarde|noche)', 'al?\\s+mediodia',
+  '(?:en|dentro\\s+de)\\s+' + W + '\\s+(?:dias?|semanas?|mes|meses)',
+  '(?:a\\s+)?(?:final|finales|fin)\\s+del?\\s+(?:mes|ano|semana|' + MES_RE + ')',
+  '(?:el\\s+)?(?:dia\\s+)?' + W + '\\s+de\\s+(?:' + MES_RE + ')(?:\\s+de\\s+\\d{4})?',
+  '(?:la\\s+)?(?:semana\\s+que\\s+viene|proxima\\s+semana|siguiente\\s+semana)',
+  'esta\\s+semana', '(?:este\\s+|el\\s+)?finde',
+  'pasado\\s+many?ana', 'many?ana', 'hoy', 'esta\\s+(?:tarde|noche|manana)',
+  '(?:el\\s+)?(?:proximo\\s+)?(?:' + DIA_RE + ')(?:\\s+que\\s+viene)?',
+  'el\\s+(?:dia\\s+)?\\d{1,2}(?![:.]\\d)'
+].map(p => new RegExp('(?<![a-z0-9])(?:' + p + ')(?![a-z0-9])', 'g'));
+function limpiarTitulo(t) {
+  const orig = t.normalize('NFC');
+  let n = orig.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (n.length !== orig.length) return orig;
+  const tapar = re => { n = n.replace(re, m => '\u0001'.repeat(m.length)); };
+  PATRONES.forEach(tapar);
+  if (!n.includes('\u0001')) return orig;
+  tapar(/(?<![a-z0-9])(?:para|antes|hasta|como\s+(?:muy\s+)?tarde|no\s+mas\s+tarde|a\s+mas\s+tardar)(?:\s+(?:de|del|que))?\s*(?=\u0001)/g);
+  tapar(/(?<=\u0001)\s*(?:,|y)?\s*(?=\u0001)/g);
+  let r = '';
+  for (let i = 0; i < orig.length; i++) r += n[i] === '\u0001' ? ' ' : orig[i];
+  r = r.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1')
+       .replace(/(?:[\s,;:\-–]|\b(?:y|a|el|para|antes|hasta)\b)+$/i, '').replace(/\.+$/, '')
+       .replace(/^[\s,;:\-–]+/, '').trim();
+  if (r.length < 2) return orig;
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+
 /* ---------- Componer ---------- */
 const texto = $('#texto'), anadir = $('#anadir'), chipsEl = $('#chips'), ayuda = $('#ayuda');
 let fechaSel = null, sugerida = null, fechaManual = false;
@@ -273,7 +353,7 @@ function refrescarComponer() {
   pintarChips(chipsEl, fechaSel, sugerida, v => { fechaSel = v; fechaManual = true; refrescarComponer(); });
   anadir.disabled = !texto.value.trim();
   if (!rec && texto.value.trim()) ayuda.textContent = fechaSel
-    ? `Fecha límite: ${etiqueta(fechaSel)}${!fechaManual ? ' (detectada)' : ''}`
+    ? (sugerida ? `Se apuntará «${tituloFinal()}» · ${etiqueta(fechaSel)}` : `Fecha límite: ${etiqueta(fechaSel)}`)
     : 'Sin fecha límite.';
 }
 function autoAlto(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
@@ -286,8 +366,9 @@ texto.addEventListener('input', () => {
 texto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (texto.value.trim()) apuntar(); } });
 $('#form').addEventListener('submit', e => { e.preventDefault(); apuntar(); });
 
+const tituloFinal = () => (sugerida && fechaSel) ? limpiarTitulo(texto.value.trim()) : texto.value.trim();
 function apuntar() {
-  const t = texto.value.trim(); if (!t) return;
+  const t = tituloFinal(); if (!t) return;
   datos.push({ id: nuevoId(), titulo: t, notas: '', fecha: fechaSel, hecho: false, creado: Date.now(), hechoEn: null });
   guardar();
   texto.value = ''; autoAlto(texto); fechaSel = null; sugerida = null; fechaManual = false;
@@ -333,6 +414,7 @@ function itemHTML(e) {
   return `<li class="it${e.hecho ? ' hecho' : ''}${venc ? ' venc' : ''}">
     <button class="chk" data-t="${e.id}" aria-label="${e.hecho ? 'Marcar pendiente' : 'Marcar hecho'}"><span></span></button>
     <button class="cuerpo" data-e="${e.id}"><span class="tit">${esc(e.titulo)}</span>${e.notas ? `<span class="nota">${esc(e.notas)}</span>` : ''}${e.fecha && !e.hecho ? `<span class="fecha">${venc ? 'Venció · ' : ''}${esc(etiqueta(e.fecha))}</span>` : ''}</button>
+    ${e.fecha && !e.hecho ? `<button class="cal${e.cal ? ' ok' : ''}" data-c="${e.id}" aria-label="${e.cal ? 'Ya está en el calendario' : 'Añadir al calendario'}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>${e.cal ? '' : '<path d="M12 13v5M9.5 15.5h5"/>'}</svg>${e.cal ? '<i></i>' : ''}</button>` : ''}
   </li>`;
 }
 function pintar() {
@@ -356,8 +438,9 @@ function pintar() {
   const bk = $('#backup'); if (document.activeElement !== bk) bk.value = JSON.stringify(datos);
 }
 lista.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-t]'), ed = ev.target.closest('[data-e]');
-  if (t) {
+  const t = ev.target.closest('[data-t]'), ed = ev.target.closest('[data-e]'), c = ev.target.closest('[data-c]');
+  if (c) alCalendario(c.dataset.c);
+  else if (t) {
     const e = datos.find(x => x.id === t.dataset.t); if (!e) return;
     const antes = { ...e };
     e.hecho = !e.hecho; e.hechoEn = e.hecho ? Date.now() : null;
@@ -373,8 +456,9 @@ lista.addEventListener('click', ev => {
 
 /* ---------- Aviso con deshacer ---------- */
 let tTimer, tUndo;
-function aviso(msg, undo) {
+function aviso(msg, undo, boton = 'Deshacer') {
   $('#tmsg').textContent = msg; tUndo = undo;
+  $('#tdeshacer').textContent = boton; $('#tdeshacer').hidden = !undo;
   $('#toast').classList.add('vis');
   clearTimeout(tTimer); tTimer = setTimeout(() => $('#toast').classList.remove('vis'), 4500);
 }
@@ -384,9 +468,6 @@ $('#tdeshacer').onclick = () => { if (tUndo) tUndo(); tUndo = null; $('#toast').
 const dlg = $('#dlg'); let editId = null, eFecha = null;
 function pintarEChips() {
   pintarChips($('#echips'), eFecha, null, v => { eFecha = v; pintarEChips(); });
-  const a = $('#ics');
-  if (eFecha && eFecha > Date.now()) { a.hidden = false; a.href = urlIcs($('#etit').value.trim() || 'Encargo', eFecha); }
-  else a.hidden = true;
 }
 function abrir(id) {
   const e = datos.find(x => x.id === id); if (!e) return;
@@ -394,11 +475,18 @@ function abrir(id) {
   $('#etit').value = e.titulo; $('#enota').value = e.notas || '';
   pintarEChips(); dlg.showModal();
 }
-$('#etit').addEventListener('input', pintarEChips);
 $('#ecancel').onclick = () => dlg.close();
 $('#eguardar').onclick = () => {
   const e = datos.find(x => x.id === editId), t = $('#etit').value.trim();
-  if (e && t) { e.titulo = t; e.notas = $('#enota').value.trim(); e.fecha = eFecha; guardar(); pintar(); }
+  if (e && t) {
+    const cambioFecha = e.cal && e.fecha !== eFecha;
+    e.titulo = t; e.notas = $('#enota').value.trim(); e.fecha = eFecha;
+    if (cambioFecha) e.cal = null;
+    guardar(); pintar();
+    dlg.close();
+    if (cambioFecha) aviso('Has cambiado la fecha: vuelve a añadirlo al calendario (y borra el evento antiguo).');
+    return;
+  }
   dlg.close();
 };
 $('#eborrar').onclick = () => {
@@ -406,13 +494,56 @@ $('#eborrar').onclick = () => {
   const [quitado] = datos.splice(i, 1); guardar(); pintar(); dlg.close();
   aviso('Borrado: ' + quitado.titulo, () => { datos.splice(i, 0, quitado); guardar(); pintar(); });
 };
+/* ---------- Calendario ---------- */
+const CLAVE_AJ = 'encargos.ajustes';
+const aj = { modo: 'atajo', atajo: 'Encargo al calendario' };
+try { Object.assign(aj, JSON.parse(localStorage.getItem(CLAVE_AJ)) || {}); } catch (e) {}
+const fmtAtajo = ms => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+
+function alCalendario(id) {
+  const e = datos.find(x => x.id === id); if (!e || !e.fecha) return;
+  if (e.cal) {
+    aviso('Ya está en el calendario', () => { e.cal = null; guardar(); pintar(); enviarCalendario(e); }, 'Añadir otra vez');
+    return;
+  }
+  enviarCalendario(e);
+}
+function enviarCalendario(e) {
+  e.cal = Date.now(); guardar(); pintar();
+  if (aj.modo === 'atajo') {
+    const datosEv = { titulo: e.titulo, inicio: fmtAtajo(e.fecha), fin: fmtAtajo(e.fecha + 30 * 60000), notas: e.notas || '' };
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(aj.atajo.trim() || 'Encargo al calendario')
+      + '&input=text&text=' + encodeURIComponent(JSON.stringify(datosEv));
+  } else {
+    const a = document.createElement('a');
+    a.href = urlIcs(e); a.download = 'encargo.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+}
+
+const dlgAj = $('#dlgAj');
+$('#abrirAj').onclick = () => {
+  dlgAj.querySelectorAll('input[name=modo]').forEach(r => r.checked = r.value === aj.modo);
+  $('#ajNombre').value = aj.atajo; $('#guiaNombre').textContent = aj.atajo;
+  dlgAj.showModal();
+};
+$('#ajNombre').addEventListener('input', e => $('#guiaNombre').textContent = e.target.value.trim() || 'Encargo al calendario');
+$('#ajCancel').onclick = () => dlgAj.close();
+$('#ajGuardar').onclick = () => {
+  aj.modo = dlgAj.querySelector('input[name=modo]:checked')?.value || 'atajo';
+  aj.atajo = $('#ajNombre').value.trim() || 'Encargo al calendario';
+  try { localStorage.setItem(CLAVE_AJ, JSON.stringify(aj)); } catch (e) {}
+  dlgAj.close(); aviso('Ajustes guardados');
+};
+
 let icsUrl = null;
-function urlIcs(titulo, ms) {
+function urlIcs(e) {
+  const titulo = e.titulo, ms = e.fecha;
   const u = d => d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00Z';
   const limpio = s => s.replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, ' ');
   const ini = new Date(ms), fin = new Date(ms + 15 * 60000);
   const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Encargos//ES','BEGIN:VEVENT',
-    'UID:' + editId + '@encargos','DTSTAMP:' + u(new Date()),'DTSTART:' + u(ini),'DTEND:' + u(fin),
+    'UID:' + e.id + '@encargos','DTSTAMP:' + u(new Date()),'DTSTART:' + u(ini),'DTEND:' + u(fin),
     'SUMMARY:' + limpio(titulo),
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + limpio(titulo),'TRIGGER:-PT60M','END:VALARM',
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + limpio(titulo),'TRIGGER:PT0M','END:VALARM',
@@ -431,7 +562,7 @@ $('#restaurar').onclick = () => {
   try {
     const d = JSON.parse($('#backup').value);
     if (!Array.isArray(d)) throw 0;
-    datos = d.filter(e => e && typeof e.titulo === 'string').map(e => ({ id: String(e.id || nuevoId()), titulo: e.titulo, notas: String(e.notas || ''), fecha: typeof e.fecha === 'number' ? e.fecha : null, hecho: !!e.hecho, creado: +e.creado || Date.now(), hechoEn: e.hechoEn ? +e.hechoEn : null }));
+    datos = d.filter(e => e && typeof e.titulo === 'string').map(e => ({ id: String(e.id || nuevoId()), titulo: e.titulo, notas: String(e.notas || ''), fecha: typeof e.fecha === 'number' ? e.fecha : null, hecho: !!e.hecho, creado: +e.creado || Date.now(), hechoEn: e.hechoEn ? +e.hechoEn : null, cal: e.cal ? +e.cal : null }));
     guardar(); pintar(); $('#bmsg').textContent = `Restaurados ${datos.length}`;
   } catch (e) { $('#bmsg').textContent = 'Ese texto no es una copia válida'; }
 };
